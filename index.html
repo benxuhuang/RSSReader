@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSS 閱讀器</title>
+    <style>
+        /* CSS Variables for theme colors */
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --bg-hover: #3d3d3d;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --text-muted: #808080;
+            --border-color: #404040;
+            --accent-color: #4a9eff;
+            --accent-hover: #357abd;
+            --error-color: #ff6b6b;
+            --success-color: #51cf66;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        header {
+            background-color: var(--bg-secondary);
+            padding: 1.5rem;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 250px;
+            padding: 0.75rem;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button:disabled {
+            background-color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .message {
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .message.error {
+            background-color: rgba(255, 107, 107, 0.2);
+            border: 1px solid var(--error-color);
+            color: var(--error-color);
+        }
+
+        .message.success {
+            background-color: rgba(81, 207, 102, 0.2);
+            border: 1px solid var(--success-color);
+            color: var(--success-color);
+        }
+
+        .message.loading {
+            background-color: rgba(74, 158, 255, 0.2);
+            border: 1px solid var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .feed-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        article {
+            background-color: var(--bg-secondary);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s;
+        }
+
+        article:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-color);
+        }
+
+        article h2 {
+            font-size: 1.4rem;
+            margin-bottom: 0.75rem;
+        }
+
+        article h2 a {
+            color: var(--accent-color);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        article h2 a:hover {
+            color: var(--accent-hover);
+            text-decoration: underline;
+        }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .meta-label {
+            color: var(--text-muted);
+        }
+
+        .content-preview {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-top: 1rem;
+        }
+
+        .separator {
+            height: 1px;
+            background-color: var(--border-color);
+            margin: 1.5rem 0;
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background-color: var(--bg-secondary);
+            border-radius: 8px;
+        }
+
+        .page-info {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            header {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            input[type="text"] {
+                width: 100%;
+                min-width: auto;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            main {
+                padding: 1rem 0.5rem;
+            }
+
+            article {
+                padding: 1rem;
+            }
+
+            article h2 {
+                font-size: 1.2rem;
+            }
+
+            .meta {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            nav {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>RSS 閱讀器</h1>
+        <div class="input-group">
+            <input
+                type="text"
+                id="rssUrlInput"
+                placeholder="請輸入 RSS URL"
+                aria-label="RSS URL"
+            >
+            <button id="loadButton" onclick="loadRSS()">載入</button>
+        </div>
+    </header>
+
+    <main>
+        <div id="messageContainer"></div>
+        <div id="feedContainer" class="feed-container"></div>
+        <nav id="pagination" class="hidden">
+            <button id="prevButton" onclick="previousPage()">上一頁</button>
+            <span class="page-info" id="pageInfo"></span>
+            <button id="nextButton" onclick="nextPage()">下一頁</button>
+        </nav>
+    </main>
+
+    <script>
+        // 全域變數
+        let rssItems = [];
+        let currentPage = 1;
+        const itemsPerPage = 10;
+        const RSS_URL_KEY = 'rss_url';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedUrl = localStorage.getItem(RSS_URL_KEY);
+            if (savedUrl) {
+                document.getElementById('rssUrlInput').value = savedUrl;
+                loadRSS();
+            }
+        });
+
+        // 顯示訊息
+        function showMessage(message, type = 'error') {
+            const messageContainer = document.getElementById('messageContainer');
+            messageContainer.innerHTML = `<div class="message ${type}">${message}</div>`;
+        }
+
+        // 清除訊息
+        function clearMessage() {
+            document.getElementById('messageContainer').innerHTML = '';
+        }
+
+        // 載入 RSS
+        async function loadRSS() {
+            const urlInput = document.getElementById('rssUrlInput');
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                showMessage('請輸入 RSS URL', 'error');
+                return;
+            }
+
+            const loadButton = document.getElementById('loadButton');
+            loadButton.disabled = true;
+            showMessage('載入中...', 'loading');
+
+            try {
+                let response;
+                let xmlText;
+
+                // 由於大多數 RSS 源都有 CORS 限制，直接使用代理服務
+                const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+
+                try {
+                    response = await fetch(proxyUrl);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP 錯誤：${response.status}`);
+                    }
+
+                    xmlText = await response.text();
+                } catch (error) {
+                    // 如果代理失敗，嘗試直接存取
+                    try {
+                        response = await fetch(url);
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP 錯誤：${response.status}`);
+                        }
+
+                        xmlText = await response.text();
+                    } catch (directError) {
+                        throw new Error('無法載入 RSS（CORS 限制或網路錯誤）');
+                    }
+                }
+
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+
+                // 檢查 XML 解析錯誤
+                const parserError = xmlDoc.querySelector('parsererror');
+                if (parserError) {
+                    throw new Error('XML 格式錯誤');
+                }
+
+                // 解析 RSS 項目
+                rssItems = parseRSSItems(xmlDoc);
+
+                if (rssItems.length === 0) {
+                    throw new Error('此 RSS 沒有任何項目');
+                }
+
+                // 儲存 URL 到 localStorage
+                localStorage.setItem(RSS_URL_KEY, url);
+
+                // 重置到第一頁並顯示
+                currentPage = 1;
+                renderPage();
+                clearMessage();
+                showMessage(`成功載入 ${rssItems.length} 筆 RSS 項目`, 'success');
+
+                // 3秒後清除成功訊息
+                setTimeout(clearMessage, 3000);
+
+            } catch (error) {
+                showMessage(`載入失敗：${error.message}`, 'error');
+                document.getElementById('feedContainer').innerHTML = '';
+                document.getElementById('pagination').classList.add('hidden');
+            } finally {
+                loadButton.disabled = false;
+            }
+        }
+
+        // 解析 RSS 項目
+        function parseRSSItems(xmlDoc) {
+            const items = [];
+            const itemElements = xmlDoc.querySelectorAll('item');
+
+            itemElements.forEach(item => {
+                // 取得標題
+                const title = getElementText(item, 'title');
+
+                // 取得連結
+                const link = getElementText(item, 'link');
+
+                // 取得發布日期
+                const pubDate = getElementText(item, 'pubDate');
+
+                // 取得作者 (支援 dc:creator)
+                let author = getElementText(item, 'dc\\:creator') ||
+                            getElementText(item, 'creator') ||
+                            getElementText(item, 'author') ||
+                            '未知作者';
+
+                // 移除 CDATA 標記
+                author = removeCDATA(author);
+
+                // 取得來源
+                const sourceElement = item.querySelector('source');
+                const source = sourceElement ? sourceElement.textContent.trim() : '';
+
+                // 取得內容 (支援 content:encoded)
+                let content = getElementText(item, 'content\\:encoded') ||
+                             getElementText(item, 'encoded') ||
+                             getElementText(item, 'description') ||
+                             '';
+
+                content = removeCDATA(content);
+
+                items.push({
+                    title,
+                    link,
+                    pubDate,
+                    author,
+                    source,
+                    content
+                });
+            });
+
+            return items;
+        }
+
+        // 取得元素文字內容
+        function getElementText(parent, tagName) {
+            const element = parent.querySelector(tagName);
+            return element ? element.textContent.trim() : '';
+        }
+
+        // 移除 CDATA 標記
+        function removeCDATA(text) {
+            return text.replace(/<!\[CDATA\[(.*?)\]\]>/gs, '$1').trim();
+        }
+
+        // 格式化日期
+        function formatDate(dateString) {
+            if (!dateString) return '未知日期';
+
+            try {
+                const date = new Date(dateString);
+                if (isNaN(date.getTime())) return dateString;
+
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+
+                return `${year}-${month}-${day} ${hours}:${minutes}`;
+            } catch (error) {
+                return dateString;
+            }
+        }
+
+        // 擷取內容摘要
+        function extractSummary(htmlContent, maxLength = 200) {
+            if (!htmlContent) return '';
+
+            // 移除 HTML 標籤
+            const text = htmlContent.replace(/<[^>]+>/g, '');
+
+            // 解碼 HTML entities
+            const textarea = document.createElement('textarea');
+            textarea.innerHTML = text;
+            const decoded = textarea.value;
+
+            // 截斷文字
+            if (decoded.length <= maxLength) {
+                return decoded;
+            }
+
+            return decoded.substring(0, maxLength) + '...';
+        }
+
+        // 渲染當前頁面
+        function renderPage() {
+            const feedContainer = document.getElementById('feedContainer');
+            const pagination = document.getElementById('pagination');
+
+            // 計算總頁數
+            const totalPages = Math.ceil(rssItems.length / itemsPerPage);
+
+            // 確保當前頁面在有效範圍內
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            // 計算當前頁面的項目範圍
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = Math.min(startIndex + itemsPerPage, rssItems.length);
+            const pageItems = rssItems.slice(startIndex, endIndex);
+
+            // 渲染項目
+            feedContainer.innerHTML = pageItems.map((item, index) => `
+                <article>
+                    <h2><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a></h2>
+                    <div class="meta">
+                        <div class="meta-item">
+                            <span class="meta-label">日期：</span>
+                            <span>${escapeHtml(formatDate(item.pubDate))}</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">作者：</span>
+                            <span>${escapeHtml(item.author)}</span>
+                        </div>
+                        ${item.source ? `
+                        <div class="meta-item">
+                            <span class="meta-label">來源：</span>
+                            <span>${escapeHtml(item.source)}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div class="content-preview">${escapeHtml(extractSummary(item.content))}</div>
+                    ${index < pageItems.length - 1 ? '<div class="separator"></div>' : ''}
+                </article>
+            `).join('');
+
+            // 更新分頁資訊
+            document.getElementById('pageInfo').textContent = `第 ${currentPage} 頁 / 共 ${totalPages} 頁`;
+
+            // 更新按鈕狀態
+            document.getElementById('prevButton').disabled = currentPage === 1;
+            document.getElementById('nextButton').disabled = currentPage === totalPages;
+
+            // 顯示分頁控制
+            pagination.classList.remove('hidden');
+
+            // 捲動到頁面頂部
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 上一頁
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                renderPage();
+            }
+        }
+
+        // 下一頁
+        function nextPage() {
+            const totalPages = Math.ceil(rssItems.length / itemsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderPage();
+            }
+        }
+
+        // HTML 跳脫函數（防止 XSS）
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Enter 鍵載入
+        document.getElementById('rssUrlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                loadRSS();
+            }
+        });
+    </script>
+</body>
+</html>
